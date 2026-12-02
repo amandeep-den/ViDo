@@ -23,6 +23,8 @@ import {
 
 export interface HomeViewProps {
   isPreview?: boolean;
+  /** Optional fixed clock (used by the preview workspace and tests). */
+  now?: Date;
   basePath?: string;
   user?: {
     name: string;
@@ -99,6 +101,7 @@ function formatDuration(minutes: number) {
 
 export const HomeView: React.FC<HomeViewProps> = ({
   isPreview = false,
+  now: nowProp,
   basePath = '/workspace',
   user,
   tasks,
@@ -163,11 +166,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
   useEffect(() => { setSelectedDate(previewToday); }, [previewToday]);
 
   // Live clock for header/progress/next task
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date>(() => nowProp ?? new Date());
   useEffect(() => {
+    if (nowProp) {
+      setNow(nowProp);
+      return;
+    }
     const id = window.setInterval(() => setNow(new Date()), 10000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [nowProp]);
 
   const selectedIsToday = selectedDate === previewToday;
   const nowMinutes = now.getHours() * 60 + now.getMinutes();

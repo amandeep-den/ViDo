@@ -7,21 +7,41 @@ export interface TaskCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreateTask?: (task: SampleTask) => void;
+  /** Clock used for "today" and validation. Defaults to the real current time. */
+  now?: Date;
+  /** Prefills used when the modal opens from a calendar day or timeline slot. */
+  initialStartDate?: string;
+  initialDueDate?: string;
+  initialDueTime?: string;
   // Accepted for compatibility with the workspace category settings; the
   // restored early-creation form intentionally keeps its fixed category list.
   categories?: Array<{ id: string; name: string }>;
   onAddCategory?: (category: { name: string; color?: string }) => unknown;
 }
 
+function toInputDate(date?: Date): string | undefined {
+  if (!date) return undefined;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export const TaskCreateModal: React.FC<TaskCreateModalProps> = ({
   isOpen,
   onClose,
   onCreateTask,
+  now,
+  initialStartDate,
+  initialDueDate,
+  initialDueTime,
 }) => {
+  const fallbackDate = initialDueDate ?? initialStartDate ?? toInputDate(now) ?? '2026-11-17';
+  const fallbackTime = initialDueTime ?? '17:00';
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [dueDate, setDueDate] = useState('2026-11-17');
-  const [dueTime, setDueTime] = useState('17:00');
+  const [dueDate, setDueDate] = useState(fallbackDate);
+  const [dueTime, setDueTime] = useState(fallbackTime);
   const [priority, setPriority] = useState<'high' | 'medium' | 'low' | ''>('medium');
   const [category, setCategory] = useState<'personal' | 'home' | 'work'>('personal');
   const [submittedNotice, setSubmittedNotice] = useState(false);
@@ -37,10 +57,12 @@ export const TaskCreateModal: React.FC<TaskCreateModalProps> = ({
     if (isOpen) {
       window.addEventListener('keydown', handleKeyDown);
       setSubmittedNotice(false);
+      setDueDate(initialDueDate ?? initialStartDate ?? toInputDate(now) ?? '2026-11-17');
+      setDueTime(initialDueTime ?? '17:00');
       setTimeout(() => titleInputRef.current?.focus(), 50);
     }
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, now, initialStartDate, initialDueDate, initialDueTime]);
 
   if (!isOpen) return null;
 
@@ -73,8 +95,8 @@ export const TaskCreateModal: React.FC<TaskCreateModalProps> = ({
     // Reset inputs
     setTitle('');
     setDescription('');
-    setDueDate('2026-11-17');
-    setDueTime('17:00');
+    setDueDate(fallbackDate);
+    setDueTime(fallbackTime);
     setPriority('medium');
     setCategory('personal');
 
